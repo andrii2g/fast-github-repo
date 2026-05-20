@@ -1,0 +1,14 @@
+# OS/editor noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local test folders
+.tmp/
+tmp/
+
+# Archives generated locally
+*.tar.gz
+*.zip

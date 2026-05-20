@@ -1,0 +1,6 @@
+interface:
+  display_name: "Fast GitHub Repo"
+  short_description: "Create GitHub repositories from the current folder before project analysis."
+  default_prompt: "Create a GitHub repository from the current folder first, then continue with the requested task."
+policy:
+  allow_implicit_invocation: true

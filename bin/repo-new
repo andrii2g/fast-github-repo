@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+CONFIG_FILE="${REPO_NEW_CONFIG:-$HOME/.config/repo-new/config.env}"
+if [[ -f "$CONFIG_FILE" ]]; then
+  # shellcheck disable=SC1090
+  source "$CONFIG_FILE"
+fi
+
+DEFAULT_OWNER="${REPO_NEW_OWNER:-andrii2g}"
+DEFAULT_VISIBILITY="${REPO_NEW_VISIBILITY:---public}"
+DEFAULT_REMOTE="${REPO_NEW_REMOTE:-origin}"
+DEFAULT_BRANCH="${REPO_NEW_BRANCH:-main}"
+DEFAULT_COMMIT_MESSAGE="${REPO_NEW_COMMIT_MESSAGE:-Initial commit}"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  repo-new <repo-name> [--public|--private] [--owner <owner>] [--description <text>]
+  repo-new <owner>/<repo-name> [--public|--private] [--description <text>]
+
+Examples:
+  repo-new my-tool
+  repo-new my-tool --private
+  repo-new andrii2g/my-tool --public
+  repo-new my-tool --description "Small helper for daily automation"
+
+Environment/config defaults:
+  REPO_NEW_OWNER          GitHub owner/user, default: andrii2g
+  REPO_NEW_VISIBILITY     --public or --private, default: --public
+  REPO_NEW_REMOTE         Git remote name, default: origin
+  REPO_NEW_BRANCH         Initial branch name, default: main
+  REPO_NEW_COMMIT_MESSAGE Initial commit message, default: Initial commit
+
+Config file:
+  ~/.config/repo-new/config.env
+USAGE
+}
+
+fail() {
+  echo "repo-new: $*" >&2
+  exit 1
+}
+
+need_command() {
+  command -v "$1" >/dev/null 2>&1 || fail "required command not found: $1"
+}
+
+repo_name=""
+owner="$DEFAULT_OWNER"
+visibility="$DEFAULT_VISIBILITY"
+description=""
+
+if [[ $# -eq 0 ]]; then
+  usage
+  exit 2
+fi
+
+repo_arg="$1"
+shift
+
+if [[ "$repo_arg" == */* ]]; then
+  owner="${repo_arg%%/*}"
+  repo_name="${repo_arg#*/}"
+else
+  repo_name="$repo_arg"
+fi
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --public|--private)
+      visibility="$1"
+      shift
+      ;;
+    --owner)
+      [[ $# -ge 2 ]] || fail "--owner requires a value"
+      owner="$2"
+      shift 2
+      ;;
+    --description|-d)
+      [[ $# -ge 2 ]] || fail "--description requires a value"
+      description="$2"
+      shift 2
+      ;;
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    *)
+      fail "unknown argument: $1"
+      ;;
+  esac
+done
+
+[[ -n "$owner" ]] || fail "owner is empty"
+[[ -n "$repo_name" ]] || fail "repository name is empty"
+
+case "$visibility" in
+  --public|--private) ;;
+  *) fail "visibility must be --public or --private, got: $visibility" ;;
+esac
+
+if [[ ! "$repo_name" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  fail "repository name may only contain letters, numbers, dots, underscores, and hyphens: $repo_name"
+fi
+
+if [[ "$repo_name" == .* || "$repo_name" == *. ]]; then
+  fail "repository name must not start or end with a dot: $repo_name"
+fi
+
+need_command git
+need_command gh
+
+gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated. Run: gh auth login"
+
+# The current folder must be the repository root. If the folder is inside another
+# Git worktree but does not have its own .git directory, stop to avoid accidentally
+# publishing a nested subdirectory as part of the parent repository.
+if [[ ! -e .git ]] && git rev-parse --show-toplevel >/dev/null 2>&1; then
+  parent_root="$(git rev-parse --show-toplevel)"
+  if [[ "$parent_root" != "$PWD" ]]; then
+    cat >&2 <<ERROR
+repo-new: current folder is inside another Git repository:
+  $parent_root
+
+Move to the intended project root, create a standalone folder, or initialize this
+folder as its own repository before running repo-new.
+ERROR
+    exit 1
+  fi
+fi
+
+if [[ ! -e .git ]]; then
+  if ! git init -b "$DEFAULT_BRANCH" >/dev/null 2>&1; then
+    git init >/dev/null
+    git symbolic-ref HEAD "refs/heads/$DEFAULT_BRANCH"
+  fi
+fi
+
+if git remote get-url "$DEFAULT_REMOTE" >/dev/null 2>&1; then
+  fail "remote '$DEFAULT_REMOTE' already exists. Refusing to overwrite it."
+fi
+
+if [[ ! -f README.md ]]; then
+  cat > README.md <<README_EOF
+# ${repo_name}
+
+Created by [${owner}](https://github.com/${owner}).
+
+## Overview
+
+TODO: Describe what this project does.
+
+## Usage
+
+TODO: Add usage instructions.
+
+## Notes
+
+TODO: Add implementation notes, limitations, or roadmap.
+README_EOF
+fi
+
+# Make initial commits work on fresh machines where global Git identity is not configured.
+if ! git config user.name >/dev/null 2>&1; then
+  git config user.name "$owner"
+fi
+
+if ! git config user.email >/dev/null 2>&1; then
+  git config user.email "${owner}@users.noreply.github.com"
+fi
+
+git add .
+
+if git diff --cached --quiet; then
+  echo "repo-new: no new files to commit. Continuing with existing local commits."
+else
+  git commit -m "$DEFAULT_COMMIT_MESSAGE"
+fi
+
+create_args=("${owner}/${repo_name}" "$visibility")
+if [[ -n "$description" ]]; then
+  create_args+=(--description "$description")
+fi
+
+GH_PROMPT_DISABLED=1 gh repo create "${create_args[@]}"
+
+remote_url="git@github.com:${owner}/${repo_name}.git"
+git remote add "$DEFAULT_REMOTE" "$remote_url"
+
+current_branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+if [[ -z "$current_branch" ]]; then
+  current_branch="$DEFAULT_BRANCH"
+fi
+
+git push -u "$DEFAULT_REMOTE" "$current_branch"
+
+cat <<DONE
+
+Created and pushed:
+https://github.com/${owner}/${repo_name}
+DONE
