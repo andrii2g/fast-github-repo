@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-OWNER="${1:-${REPO_NEW_OWNER:-andrii2g}}"
+OWNER="${1:-}"
 REPO_NAME="${2:-fast-github-repo}"
 VISIBILITY="${3:---public}"
+
+if [[ -z "$OWNER" ]]; then
+  cat >&2 <<'ERROR'
+bootstrap-this-repo.sh: missing required owner argument
+
+Usage:
+  ./scripts/bootstrap-this-repo.sh <owner> [repo-name] [--public|--private]
+ERROR
+  exit 2
+fi
 
 case "$VISIBILITY" in
   --public|--private) ;;

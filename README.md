@@ -7,21 +7,21 @@ This tool installs a local command named `repo-new` and an optional Codex skill 
 The target workflow is:
 
 ```bash
-repo-new some-name
+repo-new some-name --owner your-github-username
 ```
 
-From the current folder, this command creates a default `README.md` if needed, initializes Git, creates the initial commit, creates a GitHub repository under the configured owner, adds `origin`, and pushes immediately over SSH.
+From the current folder, this command creates a default `README.md` if needed, initializes Git, creates the initial commit, creates a GitHub repository under the owner you specify, adds `origin`, and pushes immediately over SSH.
 
 ## Why?
 
-I'm lazy! Creating a repository is routine work. It should not become a slow AI planning task.
+I'm lazy! (I'm not, but...) Creating a repository is routine work. I want to make it working by a very simple command.
 
 The intended AI-agent workflow is:
 
 1. Create the GitHub repository immediately.
 2. Push the current folder as the initial commit.
 
-## Linux quickstart
+## Quickstart
 
 ### 1. Install dependencies
 
@@ -48,7 +48,7 @@ Choose GitHub.com and authenticate once. This tool expects Git pushes to GitHub 
 ### 3. Clone this repository
 
 ```bash
-git clone https://github.com/andrii2g/fast-github-repo.git
+git clone git@github.com:andrii2g/fast-github-repo.git
 cd fast-github-repo
 ```
 
@@ -60,7 +60,7 @@ If you are installing from a downloaded archive, enter the extracted folder inst
 ./install.sh --owner your-github-username
 ```
 
-`--owner` is your GitHub username
+`--owner` is your GitHub username.
 
 The installer places files here:
 
@@ -81,7 +81,7 @@ export PATH="$HOME/.local/bin:$PATH"
 ```bash
 mkdir my-new-project
 cd my-new-project
-repo-new my-new-project
+repo-new my-new-project --owner your-github-username
 ```
 
 Expected result:
@@ -93,17 +93,17 @@ https://github.com/your-username/my-new-project
 ## Command usage
 
 ```bash
-repo-new <repo-name> [--public|--private] [--owner <owner>] [--description <text>]
+repo-new <repo-name> --owner <owner> [--public|--private] [--description <text>]
 repo-new <owner>/<repo-name> [--public|--private] [--description <text>]
 ```
 
 Examples:
 
 ```bash
-repo-new repo-name
-repo-new repo-name --private
+repo-new repo-name --owner your-github-username
+repo-new repo-name --private --owner your-github-username
 repo-new your-username/repo-name --public
-repo-new repo-name --description "Small utility for daily automation"
+repo-new repo-name --owner your-github-username --description "Small utility for daily automation"
 ```
 
 ## Configuration
@@ -117,7 +117,6 @@ Default configuration is stored in:
 Example:
 
 ```bash
-REPO_NEW_OWNER="your-github-username"
 REPO_NEW_VISIBILITY="--public"
 REPO_NEW_REMOTE="origin"
 REPO_NEW_BRANCH="main"
@@ -127,7 +126,6 @@ REPO_NEW_COMMIT_MESSAGE="Initial commit"
 Environment variables override defaults at runtime:
 
 ```bash
-REPO_NEW_OWNER=your-github-username repo-new your-repo-name
 REPO_NEW_VISIBILITY=--private repo-new your-repo-name
 ```
 
@@ -142,19 +140,19 @@ The installer copies the skill into:
 Codex prompt example:
 
 ```text
-Use fast-github-repo. Create a public GitHub repository your-repo-name under your-github-username using the current folder as root. After repository creation, do this things
+Use fast-github-repo. Create a public GitHub repository your-github-username/your-repo-name using the current folder as root. After repository creation, continue with the requested task.
 ```
 
 Short version:
 
 ```text
-Create repo repo-name first, then do the things.
+Create repo your-github-username/repo-name first, then continue.
 ```
 
 The skill instructs Codex to run:
 
 ```bash
-repo-new your-repo-name
+repo-new your-github-username/your-repo-name
 ```
 
 ## Creating this repository on GitHub

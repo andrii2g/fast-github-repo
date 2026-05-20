@@ -16,7 +16,7 @@ Repository creation is the first action. Do not inspect, summarize, read, or ana
 Use the installed local command:
 
 ```bash
-repo-new <repo-name>
+repo-new <repo-name> --owner <owner>
 ```
 
 For private repositories:
@@ -33,9 +33,10 @@ repo-new <owner>/<repo-name>
 
 ## How to choose the repository name
 
-1. If the prompt includes an explicit repository name, use that exact name.
-2. If the prompt does not include a repository name, derive it from the current folder name.
-3. Do not ask for confirmation unless the repository name is impossible to infer.
+1. If the prompt includes an explicit owner-qualified repository name, use it exactly.
+2. If the prompt includes a repository name and owner separately, run `repo-new <repo-name> --owner <owner>`.
+3. If the repository name is missing, derive it from the current folder name.
+4. If the owner is missing, ask the user for it instead of guessing.
 
 ## Visibility
 
@@ -74,7 +75,7 @@ Create repo some-name first, then analyze PLAN.md.
 ```
 
 ```text
-Use fast-github-repo. Create a public repository my-new-tool under andrii2g from the current folder.
+Use fast-github-repo. Create a public repository your-github-username/my-new-tool from the current folder.
 ```
 
 ```text

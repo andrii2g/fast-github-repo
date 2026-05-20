@@ -5,7 +5,7 @@
 ```bash
 mkdir my-tool
 cd my-tool
-repo-new my-tool
+repo-new my-tool --owner your-github-username
 ```
 
 Result:
@@ -24,7 +24,7 @@ main branch is pushed
 ```bash
 mkdir secret-tool
 cd secret-tool
-repo-new secret-tool --private
+repo-new secret-tool --private --owner your-github-username
 ```
 
 ## Use a different owner
@@ -33,27 +33,14 @@ repo-new secret-tool --private
 repo-new my-tool --owner some-other-owner
 ```
 
-Or configure it permanently:
-
-```bash
-mkdir -p ~/.config/repo-new
-cat > ~/.config/repo-new/config.env <<'CONFIG'
-REPO_NEW_OWNER="some-other-owner"
-REPO_NEW_VISIBILITY="--public"
-REPO_NEW_REMOTE="origin"
-REPO_NEW_BRANCH="main"
-REPO_NEW_COMMIT_MESSAGE="Initial commit"
-CONFIG
-```
-
 ## Use an owner-qualified repository name
 
 ```bash
-repo-new andrii2g/my-tool
+repo-new your-github-username/my-tool
 ```
 
 ## Add a GitHub repository description
 
 ```bash
-repo-new my-tool --description "Small automation helper for daily workflows"
+repo-new my-tool --owner your-github-username --description "Small automation helper for daily workflows"
 ```

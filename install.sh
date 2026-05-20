@@ -64,7 +64,6 @@ chmod +x "$INSTALL_BIN_DIR/repo-new"
 
 cat > "$CONFIG_DIR/config.env" <<CONFIG_EOF
 # repo-new configuration
-REPO_NEW_OWNER="${OWNER}"
 REPO_NEW_VISIBILITY="--public"
 REPO_NEW_REMOTE="origin"
 REPO_NEW_BRANCH="main"

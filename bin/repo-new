@@ -1,32 +1,56 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+BUILTIN_VISIBILITY="--public"
+BUILTIN_REMOTE="origin"
+BUILTIN_BRANCH="main"
+BUILTIN_COMMIT_MESSAGE="Initial commit"
+
 CONFIG_FILE="${REPO_NEW_CONFIG:-$HOME/.config/repo-new/config.env}"
+ENV_REPO_NEW_VISIBILITY="${REPO_NEW_VISIBILITY-}"
+ENV_REPO_NEW_REMOTE="${REPO_NEW_REMOTE-}"
+ENV_REPO_NEW_BRANCH="${REPO_NEW_BRANCH-}"
+ENV_REPO_NEW_COMMIT_MESSAGE="${REPO_NEW_COMMIT_MESSAGE-}"
+ENV_REPO_NEW_VISIBILITY_SET="${REPO_NEW_VISIBILITY+x}"
+ENV_REPO_NEW_REMOTE_SET="${REPO_NEW_REMOTE+x}"
+ENV_REPO_NEW_BRANCH_SET="${REPO_NEW_BRANCH+x}"
+ENV_REPO_NEW_COMMIT_MESSAGE_SET="${REPO_NEW_COMMIT_MESSAGE+x}"
 if [[ -f "$CONFIG_FILE" ]]; then
   # shellcheck disable=SC1090
   source "$CONFIG_FILE"
 fi
 
-DEFAULT_OWNER="${REPO_NEW_OWNER:-andrii2g}"
-DEFAULT_VISIBILITY="${REPO_NEW_VISIBILITY:---public}"
-DEFAULT_REMOTE="${REPO_NEW_REMOTE:-origin}"
-DEFAULT_BRANCH="${REPO_NEW_BRANCH:-main}"
-DEFAULT_COMMIT_MESSAGE="${REPO_NEW_COMMIT_MESSAGE:-Initial commit}"
+if [[ -n "$ENV_REPO_NEW_VISIBILITY_SET" ]]; then
+  REPO_NEW_VISIBILITY="$ENV_REPO_NEW_VISIBILITY"
+fi
+if [[ -n "$ENV_REPO_NEW_REMOTE_SET" ]]; then
+  REPO_NEW_REMOTE="$ENV_REPO_NEW_REMOTE"
+fi
+if [[ -n "$ENV_REPO_NEW_BRANCH_SET" ]]; then
+  REPO_NEW_BRANCH="$ENV_REPO_NEW_BRANCH"
+fi
+if [[ -n "$ENV_REPO_NEW_COMMIT_MESSAGE_SET" ]]; then
+  REPO_NEW_COMMIT_MESSAGE="$ENV_REPO_NEW_COMMIT_MESSAGE"
+fi
+
+DEFAULT_VISIBILITY="${REPO_NEW_VISIBILITY:-$BUILTIN_VISIBILITY}"
+DEFAULT_REMOTE="${REPO_NEW_REMOTE:-$BUILTIN_REMOTE}"
+DEFAULT_BRANCH="${REPO_NEW_BRANCH:-$BUILTIN_BRANCH}"
+DEFAULT_COMMIT_MESSAGE="${REPO_NEW_COMMIT_MESSAGE:-$BUILTIN_COMMIT_MESSAGE}"
 
 usage() {
   cat <<'USAGE'
 Usage:
-  repo-new <repo-name> [--public|--private] [--owner <owner>] [--description <text>]
+  repo-new <repo-name> --owner <owner> [--public|--private] [--description <text>]
   repo-new <owner>/<repo-name> [--public|--private] [--description <text>]
 
 Examples:
-  repo-new my-tool
-  repo-new my-tool --private
-  repo-new andrii2g/my-tool --public
-  repo-new my-tool --description "Small helper for daily automation"
+  repo-new my-tool --owner your-github-username
+  repo-new my-tool --private --owner your-github-username
+  repo-new your-github-username/my-tool --public
+  repo-new my-tool --owner your-github-username --description "Small helper for daily automation"
 
 Environment/config defaults:
-  REPO_NEW_OWNER          GitHub owner/user, default: andrii2g
   REPO_NEW_VISIBILITY     --public or --private, default: --public
   REPO_NEW_REMOTE         Git remote name, default: origin
   REPO_NEW_BRANCH         Initial branch name, default: main
@@ -47,7 +71,7 @@ need_command() {
 }
 
 repo_name=""
-owner="$DEFAULT_OWNER"
+owner=""
 visibility="$DEFAULT_VISIBILITY"
 description=""
 
@@ -55,6 +79,13 @@ if [[ $# -eq 0 ]]; then
   usage
   exit 2
 fi
+
+case "${1:-}" in
+  --help|-h)
+    usage
+    exit 0
+    ;;
+esac
 
 repo_arg="$1"
 shift
@@ -82,18 +113,14 @@ while [[ $# -gt 0 ]]; do
       description="$2"
       shift 2
       ;;
-    --help|-h)
-      usage
-      exit 0
-      ;;
     *)
       fail "unknown argument: $1"
       ;;
   esac
 done
 
-[[ -n "$owner" ]] || fail "owner is empty"
 [[ -n "$repo_name" ]] || fail "repository name is empty"
+[[ -n "$owner" ]] || fail "owner is required. Use --owner <owner> or <owner>/<repo-name>"
 
 case "$visibility" in
   --public|--private) ;;

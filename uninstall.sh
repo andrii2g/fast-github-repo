@@ -13,5 +13,5 @@ Kept configuration file, if present:
   ~/.config/repo-new/config.env
 
 Remove it manually if you no longer need it:
-  rm -rf ~/.config/repo-new
+  rm -f ~/.config/repo-new/config.env
 DONE
